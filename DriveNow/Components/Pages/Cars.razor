@@ -20,8 +20,12 @@
     </button>
 </div>
 
+@* SUCCESS MESSAGE (closable) *@
+<AppAlert Message="@successMessage" Type="success" OnClose="ClearSuccess" />
+
 @if (showAddForm)
 {
+    @* ADD CAR FORM *@
     <div class="card shadow-sm mb-4">
         <div class="card-header">
             <h5 class="mb-0">Add New Car</h5>
@@ -31,11 +35,8 @@
             <EditForm Model="@newCar" OnValidSubmit="CreateCarAsync">
                 <DataAnnotationsValidator />
 
-                @* Errors from the API (e.g. 409 duplicate registration) show here, inside the form *@
-                @if (!string.IsNullOrEmpty(formError))
-                {
-                    <div class="alert alert-danger">@formError</div>
-                }
+                @* API/form error (closable) *@
+                <AppAlert Message="@formError" Type="danger" OnClose="ClearFormError" />
 
                 <div class="row g-3">
                     <div class="col-md-6">
@@ -116,24 +117,29 @@
 
 @if (isLoading)
 {
+    @* LOADING *@
     <div class="text-center my-4">
         <div class="spinner-border text-primary" role="status"></div>
         <p class="mt-2">Loading cars...</p>
     </div>
 }
-else if (!string.IsNullOrEmpty(errorMessage))
+else if (!string.IsNullOrWhiteSpace(errorMessage))
 {
-    <div class="alert alert-danger">
-        <strong>Error:</strong> @errorMessage
-        <button class="btn btn-sm btn-outline-danger ms-2" @onclick="LoadCarsAsync">Try again</button>
-    </div>
+    @* API ERROR: not closable, the only fix is to try again *@
+    <AppAlert Message="@errorMessage" Type="danger" />
+
+    <button class="btn btn-sm btn-outline-danger" @onclick="LoadCarsAsync">
+        Try again
+    </button>
 }
 else if (cars.Count == 0)
 {
+    @* EMPTY STATE *@
     <div class="alert alert-info">No cars found.</div>
 }
 else
 {
+    @* SEARCH AND FILTER *@
     <div class="row g-2 align-items-center mb-3">
         <div class="col-12 col-md-6">
             <input class="form-control"
@@ -152,10 +158,12 @@ else
 
     @if (FilteredCars.Count == 0)
     {
+        @* NO SEARCH RESULTS *@
         <div class="alert alert-warning">No cars match your search.</div>
     }
     else
     {
+        @* CAR TABLE *@
         <div class="table-responsive">
             <table class="table table-striped table-hover align-middle">
                 <thead>
@@ -200,10 +208,14 @@ else
 }
 
 @code {
+    // =========================
+    // STATE
+    // =========================
     private List<Car> cars = new();
     private bool isLoading = true;
-    private string? errorMessage;   // problems loading the list
-    private string? formError;      // problems saving the form (kept separate on purpose)
+    private string? errorMessage;     // problems loading the list
+    private string? formError;        // problems saving the form
+    private string? successMessage;   // feedback after a successful save
 
     private string searchText = "";
     private bool showAvailableOnly;
@@ -212,7 +224,9 @@ else
     private bool isSaving;
     private Car newCar = NewEmptyCar();
 
-    // Filters cars based on search text and availability.
+    // =========================
+    // FILTERED CARS
+    // =========================
     private List<Car> FilteredCars
     {
         get
@@ -238,11 +252,17 @@ else
         }
     }
 
+    // =========================
+    // PAGE LOAD
+    // =========================
     protected override async Task OnInitializedAsync()
     {
         await LoadCarsAsync();
     }
 
+    // =========================
+    // LOAD CARS
+    // =========================
     private async Task LoadCarsAsync()
     {
         isLoading = true;
@@ -258,16 +278,22 @@ else
         isLoading = false;
     }
 
-    // One place that creates a blank car with sensible defaults.
+    // =========================
+    // CREATE EMPTY CAR
+    // =========================
     private static Car NewEmptyCar() => new()
     {
         Available = true,
         Year = DateTime.Now.Year
     };
 
+    // =========================
+    // SHOW / CANCEL ADD FORM
+    // =========================
     private void ShowAddCarForm()
     {
         formError = null;
+        successMessage = null;
         newCar = NewEmptyCar();
         showAddForm = true;
     }
@@ -279,6 +305,9 @@ else
         showAddForm = false;
     }
 
+    // =========================
+    // CREATE CAR
+    // =========================
     private async Task CreateCarAsync()
     {
         isSaving = true;
@@ -288,6 +317,7 @@ else
 
         if (result.Success)
         {
+            successMessage = $"Car {newCar.RegistrationNumber} added successfully.";
             showAddForm = false;
             newCar = NewEmptyCar();
             await LoadCarsAsync();
@@ -299,4 +329,11 @@ else
 
         isSaving = false;
     }
+
+    // =========================
+    // CLEAR MESSAGES
+    // =========================
+    private void ClearFormError() => formError = null;
+
+    private void ClearSuccess() => successMessage = null;
 }
