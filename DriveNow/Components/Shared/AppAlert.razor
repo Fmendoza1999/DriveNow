@@ -1,0 +1,31 @@
+﻿@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <div class="alert alert-@Type alert-dismissible fade show"
+         role="alert">
+
+        @Message
+
+        <button type="button"
+                class="btn-close"
+                aria-label="Close"
+                @onclick="CloseAlert">
+        </button>
+
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string? Message { get; set; }
+
+    [Parameter]
+    public string Type { get; set; } = "danger";
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private async Task CloseAlert()
+    {
+        await OnClose.InvokeAsync();
+    }
+}
