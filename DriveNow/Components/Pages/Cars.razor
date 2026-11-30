@@ -1,0 +1,141 @@
+﻿@page "/cars"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+@using DriveNow.Models
+@using DriveNow.Services
+
+@inject CarService CarService
+
+<PageTitle>Cars | DriveNow</PageTitle>
+
+<h1>Cars Management</h1>
+<p>Manage DriveNow rental vehicles.</p>
+
+@if (isLoading)
+{
+    <div class="text-center my-4">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2">Loading cars...</p>
+    </div>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">
+        @errorMessage
+        <button class="btn btn-sm btn-outline-danger ms-2" @onclick="LoadCarsAsync">Try again</button>
+    </div>
+}
+else if (cars.Count == 0)
+{
+    <div class="alert alert-info">No cars found.</div>
+}
+else
+{
+    <!-- Search and filter -->
+    <div class="row g-2 align-items-center mb-3">
+        <div class="col-12 col-md-6">
+            <input class="form-control"
+                   placeholder="Search by registration, make or model..."
+                   @bind="searchText"
+                   @bind:event="oninput" />
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="availableOnly"
+                       @bind="showAvailableOnly" />
+                <label class="form-check-label" for="availableOnly">Show available cars only</label>
+            </div>
+        </div>
+    </div>
+
+    @if (FilteredCars.Count == 0)
+    {
+        <div class="alert alert-warning">No cars match your search.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Registration</th>
+                        <th>Make</th>
+                        <th>Model</th>
+                        <th>Year</th>
+                        <th>Daily Rate</th>
+                        <th>Fuel Type</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var car in FilteredCars)
+                    {
+                        <tr>
+                            <td>@car.RegistrationNumber</td>
+                            <td>@car.Make</td>
+                            <td>@car.Model</td>
+                            <td>@car.Year</td>
+                            <td>€@car.DailyRate.ToString("0.00")</td>
+                            <td>@car.FuelType</td>
+                            <td>
+                                @if (car.Available)
+                                {
+                                    <span class="badge bg-success">Available</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Unavailable</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="text-muted">Showing @FilteredCars.Count of @cars.Count cars</p>
+    }
+}
+
+@code {
+    private List<Car> cars = new();
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    private string searchText = "";
+    private bool showAvailableOnly;
+
+    // Recalculated every time the page re-renders (e.g. each key press in the search box).
+    private List<Car> FilteredCars
+    {
+        get
+        {
+            // TODO (you write this):
+            // 1. start with all cars
+            // 2. if searchText is not empty, keep cars whose RegistrationNumber, Make
+            //    OR Model contains searchText (ignore upper/lower case)
+            // 3. if showAvailableOnly is true, keep only cars where Available is true
+            // 4. return the result as a List
+            return cars;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCarsAsync();
+    }
+
+    private async Task LoadCarsAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        var result = await CarService.GetCarsAsync();
+
+        if (result.Success)
+            cars = result.Data ?? new List<Car>();
+        else
+            errorMessage = result.ErrorMessage;
+
+        isLoading = false;
+    }
+}
