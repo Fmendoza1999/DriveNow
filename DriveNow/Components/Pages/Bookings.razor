@@ -1,35 +1,32 @@
 ﻿@page "/bookings"
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
-@using DriveNow.Models
-@using DriveNow.Services
-
 @inject BookingService BookingService
 @inject CarService CarService
 
 <PageTitle>Bookings | DriveNow</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
     <div>
-        <h1>Bookings Management</h1>
+        <h1 class="mb-1"><i class="bi bi-calendar-check me-2"></i>Bookings Management</h1>
         <p class="text-muted mb-0">Create and manage DriveNow vehicle bookings.</p>
     </div>
 
-    <button class="btn btn-primary" @onclick="ShowAddBookingForm" disabled="@isSaving">
-        <i class="bi bi-calendar-plus"></i> New Booking
+    <button type="button" class="btn btn-primary" @onclick="ShowAddBookingForm" disabled="@isSaving">
+        <i class="bi bi-calendar-plus me-1"></i> New Booking
     </button>
 </div>
 
-@* SUCCESS / ACTION ERROR MESSAGES *@
+@* SUCCESS / ACTION ERROR MESSAGES (reusable AppAlert) *@
 <AppAlert Message="@successMessage" Type="success" OnClose="ClearSuccess" />
 <AppAlert Message="@actionError" Type="danger" OnClose="ClearActionError" />
 
 @if (showBookingForm)
 {
-    @* BOOKING FORM *@
+    @* CREATE BOOKING FORM *@
     <div class="card shadow-sm mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">New Booking</h5>
+            <h5 class="mb-0"><i class="bi bi-calendar-plus me-2"></i>New Booking</h5>
             <button type="button" class="btn-close" aria-label="Close"
                     @onclick="CancelBookingForm" disabled="@isSaving"></button>
         </div>
@@ -38,25 +35,25 @@
             <EditForm Model="@newBooking" OnValidSubmit="CreateBookingAsync">
                 <DataAnnotationsValidator />
 
-                @* API error (e.g. 409 overlapping booking) *@
+                @* API error, e.g. 409 overlapping booking *@
                 <AppAlert Message="@formError" Type="danger" OnClose="ClearFormError" />
 
                 <div class="row g-3">
                     @* CUSTOMER *@
                     <div class="col-12 col-md-6">
-                        <label class="form-label">Customer Name</label>
+                        <label class="form-label fw-semibold">Customer Name</label>
                         <InputText class="form-control" placeholder="Enter customer name"
                                    @bind-Value="newBooking.CustomerName" />
                         <ValidationMessage For="@(() => newBooking.CustomerName)" />
                     </div>
 
-                    @* CAR: shows all cars, unavailable ones are disabled *@
+                    @* CAR: all cars shown, unavailable ones disabled *@
                     <div class="col-12 col-md-6">
-                        <label class="form-label">Car</label>
+                        <label class="form-label fw-semibold">Vehicle</label>
 
                         @if (isLoadingCars)
                         {
-                            <div class="form-control">Loading cars...</div>
+                            <div class="form-control text-muted">Loading vehicles...</div>
                         }
                         else if (cars.Count == 0)
                         {
@@ -65,7 +62,7 @@
                         else
                         {
                             <InputSelect class="form-select" @bind-Value="newBooking.CarId">
-                                <option value="0">Select a car</option>
+                                <option value="0">Select a vehicle</option>
                                 @foreach (var car in cars.OrderBy(c => c.Make).ThenBy(c => c.Model))
                                 {
                                     <option value="@car.Id" disabled="@(!car.Available)">
@@ -81,7 +78,7 @@
 
                     @* START DATE *@
                     <div class="col-12 col-md-6">
-                        <label class="form-label">Start Date</label>
+                        <label class="form-label fw-semibold">Start Date</label>
                         <InputDate class="form-control" @bind-Value="newBooking.StartDate" />
                         <ValidationMessage For="@(() => newBooking.StartDate)" />
                         <small class="text-muted">Booking cannot start in the past.</small>
@@ -89,31 +86,29 @@
 
                     @* END DATE *@
                     <div class="col-12 col-md-6">
-                        <label class="form-label">End Date</label>
+                        <label class="form-label fw-semibold">End Date</label>
                         <InputDate class="form-control" @bind-Value="newBooking.EndDate" />
                         <ValidationMessage For="@(() => newBooking.EndDate)" />
-                        <small class="text-muted">End date must be after start date.</small>
+                        <small class="text-muted">End date must be after the start date.</small>
                     </div>
                 </div>
 
                 @* FORM BUTTONS *@
-                <div class="mt-4">
-                    <button type="submit" class="btn btn-success me-2"
-                            disabled="@(isSaving || isLoadingCars)">
+                <div class="mt-4 d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-success" disabled="@(isSaving || isLoadingCars)">
                         @if (isSaving)
                         {
-                            <span class="spinner-border spinner-border-sm me-2"></span>
-                            <span>Creating booking...</span>
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            <span>Creating...</span>
                         }
                         else
                         {
-                            <span><i class="bi bi-check-circle"></i> Create Booking</span>
+                            <span><i class="bi bi-check-circle me-1"></i>Create Booking</span>
                         }
                     </button>
 
-                    <button type="button" class="btn btn-secondary"
-                            @onclick="CancelBookingForm" disabled="@isSaving">
-                        Cancel
+                    <button type="button" class="btn btn-secondary" @onclick="CancelBookingForm" disabled="@isSaving">
+                        <i class="bi bi-x-circle me-1"></i>Cancel
                     </button>
                 </div>
             </EditForm>
@@ -121,32 +116,13 @@
     </div>
 }
 
-@if (bookingToDelete is not null)
-{
-    @* DELETE CONFIRMATION (will become the reusable ConfirmDeleteModal next step) *@
-    <div class="alert alert-warning d-flex justify-content-between align-items-center">
-        <div>
-            <strong>Delete this booking?</strong><br />
-            <span>Customer: @bookingToDelete.CustomerName</span>
-        </div>
-        <div>
-            <button class="btn btn-danger btn-sm me-2" @onclick="ConfirmDeleteAsync" disabled="@isDeleting">
-                @if (isDeleting)
-                {
-                    <span class="spinner-border spinner-border-sm me-1"></span>
-                    <span>Deleting...</span>
-                }
-                else
-                {
-                    <span><i class="bi bi-trash"></i> Delete</span>
-                }
-            </button>
-            <button class="btn btn-secondary btn-sm" @onclick="CancelDelete" disabled="@isDeleting">
-                Cancel
-            </button>
-        </div>
-    </div>
-}
+@* DELETE CONFIRMATION (reusable component, same one as on the Cars page) *@
+<ConfirmDeleteModal Show="@(bookingToDelete is not null)"
+                    Title="Delete booking"
+                    Message="@($"Are you sure you want to delete the booking for {bookingToDelete?.CustomerName}?")"
+                    IsBusy="@isDeleting"
+                    OnConfirm="ConfirmDeleteAsync"
+                    OnCancel="CancelDelete" />
 
 @if (isLoading)
 {
@@ -158,10 +134,10 @@
 }
 else if (!string.IsNullOrWhiteSpace(errorMessage))
 {
-    @* ERROR LOADING BOOKINGS (not closable) *@
+    @* ERROR LOADING BOOKINGS (not closable: the fix is to try again) *@
     <AppAlert Message="@errorMessage" Type="danger" />
-    <button class="btn btn-sm btn-outline-danger" @onclick="LoadBookingsAsync">
-        <i class="bi bi-arrow-clockwise"></i> Try again
+    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="LoadBookingsAsync">
+        <i class="bi bi-arrow-clockwise me-1"></i>Try again
     </button>
 }
 else if (bookings.Count == 0)
@@ -172,8 +148,8 @@ else if (bookings.Count == 0)
             <i class="bi bi-calendar-x fs-1 text-muted"></i>
             <h4 class="mt-3">No bookings found</h4>
             <p class="text-muted">There are currently no bookings in the system.</p>
-            <button class="btn btn-primary" @onclick="ShowAddBookingForm">
-                <i class="bi bi-calendar-plus"></i> Create First Booking
+            <button type="button" class="btn btn-primary" @onclick="ShowAddBookingForm">
+                <i class="bi bi-calendar-plus me-1"></i>Create First Booking
             </button>
         </div>
     </div>
@@ -185,18 +161,18 @@ else
         <div class="card-body">
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-md-8">
-                    <label class="form-label">Search bookings</label>
+                    <label class="form-label fw-semibold">Search bookings</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input class="form-control" placeholder="Search by customer or car..."
+                        <input type="text" class="form-control" placeholder="Customer, car or registration..."
                                @bind="searchText" @bind:event="oninput" />
                     </div>
                 </div>
                 <div class="col-12 col-md-4">
                     @if (!string.IsNullOrWhiteSpace(searchText))
                     {
-                        <button class="btn btn-outline-secondary" @onclick="ClearSearch">
-                            <i class="bi bi-x-circle"></i> Clear Search
+                        <button type="button" class="btn btn-outline-secondary" @onclick="ClearSearch">
+                            <i class="bi bi-x-circle me-1"></i>Clear Search
                         </button>
                     }
                 </div>
@@ -204,12 +180,15 @@ else
         </div>
     </div>
 
-    @if (FilteredBookings.Count == 0)
+    @* Work out the filtered list once per render *@
+    var filtered = FilteredBookings;
+
+    @if (filtered.Count == 0)
     {
         @* NO SEARCH RESULTS *@
         <div class="alert alert-warning">
-            <i class="bi bi-search"></i> No bookings match your search.
-            <button class="btn btn-sm btn-outline-warning ms-2" @onclick="ClearSearch">Clear search</button>
+            <i class="bi bi-search me-2"></i>No bookings match your search.
+            <button type="button" class="btn btn-sm btn-outline-warning ms-2" @onclick="ClearSearch">Clear search</button>
         </div>
     }
     else
@@ -219,29 +198,34 @@ else
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-striped table-hover align-middle mb-0">
-                        <thead>
+                        <thead class="table-light">
                             <tr>
                                 <th>Customer</th>
-                                <th>Car</th>
+                                <th>Vehicle</th>
                                 <th>Registration</th>
                                 <th>Start Date</th>
                                 <th>End Date</th>
+                                <th>Duration</th>
                                 <th>Status</th>
                                 <th class="text-end">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var booking in FilteredBookings)
+                            @foreach (var booking in filtered)
                             {
                                 var car = FindCar(booking.CarId);
 
                                 <tr>
-                                    <td><strong>@booking.CustomerName</strong></td>
+                                    <td>
+                                        <div class="fw-semibold">@booking.CustomerName</div>
+                                        <small class="text-muted">Booking #@booking.Id</small>
+                                    </td>
 
                                     <td>
                                         @if (car is not null)
                                         {
-                                            <span>@car.Make @car.Model</span>
+                                            <div class="fw-semibold">@car.Make @car.Model</div>
+                                            <small class="text-muted">@car.FuelType</small>
                                         }
                                         else
                                         {
@@ -260,28 +244,29 @@ else
                                         }
                                     </td>
 
-                                    <td>@booking.StartDate.ToString("dd/MM/yyyy")</td>
-                                    <td>@booking.EndDate.ToString("dd/MM/yyyy")</td>
+                                    <td>@booking.StartDate.ToString("dd MMM yyyy")</td>
+                                    <td>@booking.EndDate.ToString("dd MMM yyyy")</td>
+                                    <td>@BookingDuration(booking) day(s)</td>
 
                                     <td>
-                                        @if (booking.EndDate.Date < DateTime.Today)
+                                        @switch (GetStatus(booking))
                                         {
-                                            <span class="badge bg-secondary">Completed</span>
-                                        }
-                                        else if (booking.StartDate.Date <= DateTime.Today)
-                                        {
-                                            <span class="badge bg-success">Active</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-primary">Upcoming</span>
+                                            case "Completed":
+                                                <span class="badge bg-secondary">Completed</span>
+                                                break;
+                                            case "Active":
+                                                <span class="badge bg-success">Active</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-primary">Upcoming</span>
+                                                break;
                                         }
                                     </td>
 
                                     <td class="text-end">
-                                        <button class="btn btn-sm btn-outline-danger" title="Delete booking"
+                                        <button type="button" class="btn btn-sm btn-outline-danger" title="Delete booking"
                                                 @onclick="() => StartDeleteBooking(booking)" disabled="@isDeleting">
-                                            <i class="bi bi-trash"></i> Delete
+                                            <i class="bi bi-trash me-1"></i>Delete
                                         </button>
                                     </td>
                                 </tr>
@@ -293,7 +278,7 @@ else
         </div>
 
         <p class="text-muted mt-3">
-            Showing <strong>@FilteredBookings.Count</strong> of <strong>@bookings.Count</strong> bookings
+            Showing <strong>@filtered.Count</strong> of <strong>@bookings.Count</strong> bookings
         </p>
     }
 }
@@ -312,7 +297,7 @@ else
 
     private string? errorMessage;    // loading the bookings list failed
     private string? formError;       // creating a booking failed (shown inside the form)
-    private string? actionError;     // deleting a booking failed (table stays visible)
+    private string? actionError;     // delete failed / cars failed to load (table stays visible)
     private string? successMessage;
 
     private string searchText = "";
@@ -321,7 +306,7 @@ else
     private Booking? bookingToDelete;
 
     // =========================================================
-    // FILTERED BOOKINGS (search by customer, make, model or registration)
+    // FILTERED BOOKINGS (customer, make, model or registration)
     // =========================================================
     private List<Booking> FilteredBookings
     {
@@ -349,7 +334,7 @@ else
                 });
             }
 
-            return result.ToList();
+            return result.OrderBy(b => b.StartDate).ToList();
         }
     }
 
@@ -358,7 +343,7 @@ else
     // =========================================================
     protected override async Task OnInitializedAsync()
     {
-        await LoadCarsAsync();
+        await LoadCarsAsync();      // needed to show car details in the table
         await LoadBookingsAsync();
     }
 
@@ -426,7 +411,8 @@ else
 
     // =========================================================
     // CREATE BOOKING
-    // (date rules are already checked by Booking.Validate() before this runs)
+    // Name and date rules are already checked by [Required] and
+    // Booking.Validate() BEFORE this method runs (OnValidSubmit).
     // =========================================================
     private async Task CreateBookingAsync()
     {
@@ -450,7 +436,7 @@ else
             return;
         }
 
-        // Send to the API. It checks for overlapping bookings (409).
+        // The API checks for overlapping bookings and returns 409 if so.
         var result = await BookingService.CreateBookingAsync(newBooking);
 
         if (result.Success)
@@ -471,17 +457,32 @@ else
     }
 
     // =========================================================
-    // FIND CAR
+    // HELPERS
     // =========================================================
     private Car? FindCar(int carId) => cars.FirstOrDefault(car => car.Id == carId);
 
+    private static int BookingDuration(Booking booking) =>
+        Math.Max(1, (booking.EndDate.Date - booking.StartDate.Date).Days);
+
+    // One place that decides the status, so the rule is always the same.
+    private static string GetStatus(Booking booking)
+    {
+        if (booking.EndDate.Date < DateTime.Today)
+            return "Completed";
+
+        if (booking.StartDate.Date <= DateTime.Today)
+            return "Active";
+
+        return "Upcoming";
+    }
+
     // =========================================================
-    // DELETE
+    // DELETE (the ConfirmDeleteModal calls these)
     // =========================================================
     private void StartDeleteBooking(Booking booking)
     {
         ClearMessages();
-        bookingToDelete = booking;
+        bookingToDelete = booking;   // this makes the modal appear
     }
 
     private void CancelDelete() => bookingToDelete = null;
@@ -507,7 +508,7 @@ else
             actionError = result.ErrorMessage;   // table stays visible
         }
 
-        bookingToDelete = null;
+        bookingToDelete = null;   // close the modal either way
         isDeleting = false;
     }
 

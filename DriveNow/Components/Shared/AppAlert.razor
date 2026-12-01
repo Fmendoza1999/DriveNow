@@ -1,31 +1,23 @@
-﻿@if (!string.IsNullOrWhiteSpace(Message))
-{
-    <div class="alert alert-@Type alert-dismissible fade show"
-         role="alert">
+﻿@* Reusable alert: shows nothing when Message is empty.
+   The close (X) button only appears if the parent passes OnClose. *@
 
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <div class="alert alert-@Type alert-dismissible fade show" role="alert">
         @Message
 
-        <button type="button"
-                class="btn-close"
-                aria-label="Close"
-                @onclick="CloseAlert">
-        </button>
-
+        @if (OnClose.HasDelegate)
+        {
+            <button type="button" class="btn-close" aria-label="Close" @onclick="OnClose"></button>
+        }
     </div>
 }
 
 @code {
-    [Parameter]
-    public string? Message { get; set; }
+    [Parameter] public string? Message { get; set; }
 
-    [Parameter]
-    public string Type { get; set; } = "danger";
+    // Bootstrap colour: success, danger, warning, info
+    [Parameter] public string Type { get; set; } = "danger";
 
-    [Parameter]
-    public EventCallback OnClose { get; set; }
-
-    private async Task CloseAlert()
-    {
-        await OnClose.InvokeAsync();
-    }
+    [Parameter] public EventCallback OnClose { get; set; }
 }

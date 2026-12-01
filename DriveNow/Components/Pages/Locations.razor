@@ -1,0 +1,160 @@
+﻿@page "/locations"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+@inject LocationService LocationService
+
+<PageTitle>Locations | DriveNow</PageTitle>
+
+<h1 class="mb-1"><i class="bi bi-geo-alt me-2"></i>Locations</h1>
+<p class="text-muted mb-4">DriveNow pick-up and drop-off branches.</p>
+
+@if (isLoading)
+{
+    @* LOADING *@
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2 text-muted">Loading locations...</p>
+    </div>
+}
+else if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    @* API ERROR *@
+    <AppAlert Message="@errorMessage" Type="danger" />
+    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="LoadLocationsAsync">
+        <i class="bi bi-arrow-clockwise me-1"></i>Try again
+    </button>
+}
+else if (locations.Count == 0)
+{
+    @* EMPTY STATE *@
+    <div class="alert alert-info">No locations found.</div>
+}
+else
+{
+    @* SEARCH *@
+    <div class="input-group mb-4">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" placeholder="Search by name or address..."
+               @bind="searchText" @bind:event="oninput" />
+    </div>
+
+    var filtered = FilteredLocations;
+
+    @if (filtered.Count == 0)
+    {
+        <div class="alert alert-warning">No locations match your search.</div>
+    }
+    else
+    {
+        @* LOCATION CARDS *@
+        <div class="row g-3">
+            @foreach (var location in filtered)
+            {
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card shadow-sm h-100 @(selectedLocation?.Id == location.Id ? "border-primary" : "")">
+                        <div class="card-body">
+                            <h5 class="card-title"><i class="bi bi-building me-2"></i>@location.Name</h5>
+                            <p class="card-text text-muted mb-3"><i class="bi bi-geo me-1"></i>@location.Address</p>
+                            <button type="button" class="btn btn-sm btn-outline-primary"
+                                    @onclick="() => ShowDetailsAsync(location.Id)">
+                                View details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <p class="text-muted mt-3">Showing @filtered.Count of @locations.Count locations</p>
+    }
+
+    @* DETAILS PANEL (loaded from GET /api/locations/{id}) *@
+    @if (isLoadingDetails)
+    {
+        <div class="text-center my-4"><div class="spinner-border spinner-border-sm text-primary"></div></div>
+    }
+    else if (selectedLocation is not null)
+    {
+        <div class="card shadow-sm mt-4 border-primary">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">@selectedLocation.Name</h5>
+                <button type="button" class="btn-close" aria-label="Close" @onclick="CloseDetails"></button>
+            </div>
+            <div class="card-body">
+                <p><strong>Address:</strong> @selectedLocation.Address</p>
+                <p class="mb-0">
+                    <strong>Phone:</strong>
+                    <a href="tel:@selectedLocation.Phone">@selectedLocation.Phone</a>
+                </p>
+            </div>
+        </div>
+    }
+
+    <AppAlert Message="@detailsError" Type="danger" OnClose="() => detailsError = null" />
+}
+
+@code {
+    private List<Location> locations = new();
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    private string searchText = "";
+
+    private Location? selectedLocation;
+    private bool isLoadingDetails;
+    private string? detailsError;
+
+    // =========================================================
+    // FILTERED LOCATIONS
+    // =========================================================
+    private List<Location> FilteredLocations
+    {
+        get
+        {
+            // TODO (you write this, same idea as FilteredCars):
+            // 1. start with all locations
+            // 2. if searchText is not empty, keep locations whose Name OR Address
+            //    contains searchText (ignore upper/lower case)
+            // 3. return the result as a List
+            return locations;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLocationsAsync();
+    }
+
+    private async Task LoadLocationsAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        var result = await LocationService.GetLocationsAsync();
+
+        if (result.Success)
+            locations = result.Data ?? new List<Location>();
+        else
+            errorMessage = result.ErrorMessage;
+
+        isLoading = false;
+    }
+
+    // Details use the GET-by-id endpoint, so both Locations endpoints are used.
+    private async Task ShowDetailsAsync(int id)
+    {
+        isLoadingDetails = true;
+        detailsError = null;
+
+        var result = await LocationService.GetLocationAsync(id);
+
+        if (result.Success)
+            selectedLocation = result.Data;
+        else
+            detailsError = result.ErrorMessage;
+
+        isLoadingDetails = false;
+    }
+
+    private void CloseDetails() => selectedLocation = null;
+}
