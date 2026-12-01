@@ -18,7 +18,7 @@
 }
 else if (!string.IsNullOrWhiteSpace(errorMessage))
 {
-    @* API ERROR *@
+    @* API ERROR (not closable: the fix is to try again) *@
     <AppAlert Message="@errorMessage" Type="danger" />
     <button type="button" class="btn btn-sm btn-outline-danger" @onclick="LoadLocationsAsync">
         <i class="bi bi-arrow-clockwise me-1"></i>Try again
@@ -34,15 +34,19 @@ else
     @* SEARCH *@
     <div class="input-group mb-4">
         <span class="input-group-text"><i class="bi bi-search"></i></span>
-        <input type="text" class="form-control" placeholder="Search by name or address..."
+        <input type="text" class="form-control" placeholder="Search by branch, city or county..."
                @bind="searchText" @bind:event="oninput" />
     </div>
 
+    @* Work out the filtered list once per render *@
     var filtered = FilteredLocations;
 
     @if (filtered.Count == 0)
     {
-        <div class="alert alert-warning">No locations match your search.</div>
+        <div class="alert alert-warning">
+            <i class="bi bi-search me-1"></i>No locations match your search.
+            <button type="button" class="btn btn-sm btn-outline-warning ms-2" @onclick="ClearSearch">Clear search</button>
+        </div>
     }
     else
     {
@@ -69,31 +73,34 @@ else
     }
 
     @* DETAILS PANEL (loaded from GET /api/locations/{id}) *@
+    <AppAlert Message="@detailsError" Type="danger" OnClose="ClearDetailsError" />
+
     @if (isLoadingDetails)
     {
-        <div class="text-center my-4"><div class="spinner-border spinner-border-sm text-primary"></div></div>
+        <div class="text-center my-4">
+            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+        </div>
     }
     else if (selectedLocation is not null)
     {
         <div class="card shadow-sm mt-4 border-primary">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">@selectedLocation.Name</h5>
+                <h5 class="mb-0"><i class="bi bi-building me-2"></i>@selectedLocation.Name</h5>
                 <button type="button" class="btn-close" aria-label="Close" @onclick="CloseDetails"></button>
             </div>
             <div class="card-body">
-                <p><strong>Address:</strong> @selectedLocation.Address</p>
-                <p class="mb-0">
-                    <strong>Phone:</strong>
-                    <a href="tel:@selectedLocation.Phone">@selectedLocation.Phone</a>
-                </p>
+                <p><strong>Branch:</strong> @selectedLocation.Name</p>
+                <p><strong>City:</strong> @selectedLocation.City</p>
+                <p class="mb-0"><strong>County:</strong> @selectedLocation.County</p>
             </div>
         </div>
     }
-
-    <AppAlert Message="@detailsError" Type="danger" OnClose="() => detailsError = null" />
 }
 
 @code {
+    // =========================================================
+    // STATE
+    // =========================================================
     private List<Location> locations = new();
     private bool isLoading = true;
     private string? errorMessage;
@@ -105,21 +112,31 @@ else
     private string? detailsError;
 
     // =========================================================
-    // FILTERED LOCATIONS
+    // FILTERED LOCATIONS (branch name, city or county)
     // =========================================================
     private List<Location> FilteredLocations
     {
         get
         {
-            // TODO (you write this, same idea as FilteredCars):
-            // 1. start with all locations
-            // 2. if searchText is not empty, keep locations whose Name OR Address
-            //    contains searchText (ignore upper/lower case)
-            // 3. return the result as a List
-            return locations;
+            IEnumerable<Location> result = locations;
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string search = searchText.Trim();
+
+                result = result.Where(location =>
+                    location.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || location.City.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || location.County.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return result.OrderBy(location => location.Name).ToList();
         }
     }
 
+    // =========================================================
+    // PAGE LOAD
+    // =========================================================
     protected override async Task OnInitializedAsync()
     {
         await LoadLocationsAsync();
@@ -140,7 +157,9 @@ else
         isLoading = false;
     }
 
-    // Details use the GET-by-id endpoint, so both Locations endpoints are used.
+    // =========================================================
+    // DETAILS (uses GET /api/locations/{id}, so both endpoints are used)
+    // =========================================================
     private async Task ShowDetailsAsync(int id)
     {
         isLoadingDetails = true;
@@ -157,4 +176,10 @@ else
     }
 
     private void CloseDetails() => selectedLocation = null;
+
+    // =========================================================
+    // CLEAR HELPERS
+    // =========================================================
+    private void ClearSearch() => searchText = "";
+    private void ClearDetailsError() => detailsError = null;
 }
