@@ -1,23 +1,51 @@
 ﻿@inherits LayoutComponentBase
+@inject AuthService AuthService
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
-
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+<AuthorizeView>
+    <Authorizing>
+        @* Checking session storage *@
+        <div class="d-flex justify-content-center align-items-center vh-100">
+            <div class="spinner-border text-primary" role="status"></div>
         </div>
+    </Authorizing>
 
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
+    <Authorized>
+        <div class="page">
+            <div class="sidebar">
+                <NavMenu />
+            </div>
+
+            <main>
+                <div class="top-row px-4 d-flex align-items-center gap-3">
+                    <span class="text-muted">
+                        <i class="bi bi-person-circle me-1"></i>
+                        @context.User.FindFirst("DisplayName")?.Value
+                    </span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="LogoutAsync">
+                        <i class="bi bi-box-arrow-right me-1"></i>Logout
+                    </button>
+                </div>
+
+                <article class="content px-4">
+                    @Body
+                </article>
+            </main>
+        </div>
+    </Authorized>
+
+    <NotAuthorized>
+        @* Any page using this layout is protected *@
+        <RedirectToLogin />
+    </NotAuthorized>
+</AuthorizeView>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    // After logout, AuthorizeView switches to NotAuthorized and RedirectToLogin runs.
+    private Task LogoutAsync() => AuthService.LogoutAsync();
+}

@@ -1,0 +1,94 @@
+﻿@page "/login"
+@layout DriveNow.Components.Layout.LoginLayout
+
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<PageTitle>Login | DriveNow</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-6 col-lg-4">
+        <div class="card shadow">
+            <div class="card-body p-4">
+                <h1 class="h3 text-center mb-1"><i class="bi bi-car-front me-2"></i>DriveNow</h1>
+                <p class="text-center text-muted mb-4">Sign in to manage rentals</p>
+
+                <AppAlert Message="@errorMessage" Type="danger" OnClose="() => errorMessage = null" />
+
+                <EditForm Model="@loginModel" OnValidSubmit="HandleLoginAsync">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label class="form-label" for="username">Username</label>
+                        <InputText id="username" class="form-control" autocomplete="username"
+                                   @bind-Value="loginModel.Username" />
+                        <ValidationMessage For="@(() => loginModel.Username)" />
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="password">Password</label>
+                        <InputText id="password" type="password" class="form-control" autocomplete="current-password"
+                                   @bind-Value="loginModel.Password" />
+                        <ValidationMessage For="@(() => loginModel.Password)" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100" disabled="@isLoggingIn">
+                        @if (isLoggingIn)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            <span>Signing in...</span>
+                        }
+                        else
+                        {
+                            <span><i class="bi bi-box-arrow-in-right me-1"></i>Login</span>
+                        }
+                    </button>
+                </EditForm>
+
+                <p class="small text-muted text-center mt-4 mb-0">
+                    Demo users: <strong>admin</strong> / Admin123! · <strong>staff</strong> / Staff123!
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private LoginModel loginModel = new();
+    private string? errorMessage;
+    private bool isLoggingIn;
+
+    // Already logged in? Skip the login page.
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+        {
+            var state = await AuthState;
+            if (state.User.Identity?.IsAuthenticated == true)
+                Navigation.NavigateTo("", replace: true);
+        }
+    }
+
+    private async Task HandleLoginAsync()
+    {
+        isLoggingIn = true;
+        errorMessage = null;
+
+        var success = await AuthService.LoginAsync(loginModel.Username, loginModel.Password);
+
+        if (success)
+        {
+            Navigation.NavigateTo("", replace: true);
+        }
+        else
+        {
+            errorMessage = "Invalid username or password.";
+            loginModel.Password = string.Empty;   // clear the password, keep the username
+        }
+
+        isLoggingIn = false;
+    }
+}

@@ -1,7 +1,130 @@
 ﻿@page "/"
 
-<PageTitle>Home</PageTitle>
+@inject CarService CarService
+@inject BookingService BookingService
+@inject LocationService LocationService
 
-<h1>Hello, world!</h1>
+<PageTitle>Dashboard | DriveNow</PageTitle>
 
-Welcome to your new app.
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="mb-1"><i class="bi bi-speedometer2 me-2"></i>Dashboard</h1>
+        <AuthorizeView>
+            <p class="text-muted mb-0">
+                Welcome back, <strong>@context.User.FindFirst("DisplayName")?.Value</strong>.
+                Here's today's overview.
+            </p>
+        </AuthorizeView>
+    </div>
+
+    <button type="button" class="btn btn-outline-primary" @onclick="LoadDashboardAsync" disabled="@isLoading">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+</div>
+
+@* One warning per API that failed; the other cards still show *@
+@foreach (var error in errors)
+{
+    <AppAlert Message="@error" Type="warning" />
+}
+
+<div class="row g-3">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <DashboardCard Title="Total Cars" Value="@Show(totalCars)" Subtitle="In the fleet"
+                       Icon="car-front" Color="primary" Href="cars" IsLoading="@isLoading" />
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <DashboardCard Title="Available Cars" Value="@Show(availableCars)" Subtitle="Ready to rent"
+                       Icon="check-circle" Color="success" Href="cars" IsLoading="@isLoading" />
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <DashboardCard Title="Active Bookings" Value="@Show(activeBookings)" Subtitle="On the road today"
+                       Icon="calendar-check" Color="warning" Href="bookings" IsLoading="@isLoading" />
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <DashboardCard Title="Total Locations" Value="@Show(totalLocations)" Subtitle="Branches"
+                       Icon="geo-alt" Color="info" Href="locations" IsLoading="@isLoading" />
+    </div>
+</div>
+
+@code {
+    // =========================================================
+    // STATE (null = could not load)
+    // =========================================================
+    private int? totalCars;
+    private int? availableCars;
+    private int? activeBookings;
+    private int? totalLocations;
+
+    private bool isLoading = true;
+    private List<string> errors = new();
+
+    // =========================================================
+    // PAGE LOAD
+    // =========================================================
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardAsync();
+    }
+
+    // Calls all three APIs at the same time, then works out the numbers.
+    private async Task LoadDashboardAsync()
+    {
+        isLoading = true;
+        errors.Clear();
+
+        var carsTask = CarService.GetCarsAsync();
+        var bookingsTask = BookingService.GetBookingsAsync();
+        var locationsTask = LocationService.GetLocationsAsync();
+
+        await Task.WhenAll(carsTask, bookingsTask, locationsTask);
+
+        // Cars
+        var carsResult = await carsTask;
+        if (carsResult.Success)
+        {
+            var cars = carsResult.Data ?? new List<Car>();
+            totalCars = cars.Count;
+            availableCars = cars.Count(c => c.Available);
+        }
+        else
+        {
+            totalCars = availableCars = null;
+            errors.Add(carsResult.ErrorMessage ?? "Could not load cars.");
+        }
+
+        // Bookings: same "Active" rule as the Bookings page
+        var bookingsResult = await bookingsTask;
+        if (bookingsResult.Success)
+        {
+            var bookings = bookingsResult.Data ?? new List<Booking>();
+            activeBookings = bookings.Count(b =>
+                b.StartDate.Date <= DateTime.Today && b.EndDate.Date >= DateTime.Today);
+        }
+        else
+        {
+            activeBookings = null;
+            errors.Add(bookingsResult.ErrorMessage ?? "Could not load bookings.");
+        }
+
+        // Locations
+        var locationsResult = await locationsTask;
+        if (locationsResult.Success)
+        {
+            totalLocations = (locationsResult.Data ?? new List<Location>()).Count;
+        }
+        else
+        {
+            totalLocations = null;
+            errors.Add(locationsResult.ErrorMessage ?? "Could not load locations.");
+        }
+
+        isLoading = false;
+    }
+
+    // Shows "—" when a number could not be loaded.
+    private static string Show(int? value) => value?.ToString() ?? "—";
+}
