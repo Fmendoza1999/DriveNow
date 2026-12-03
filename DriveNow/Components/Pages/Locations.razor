@@ -109,9 +109,7 @@ else
 }
 
 @code {
-    // =========================================================
-    // STATE
-    // =========================================================
+    // state
     private List<Location> locations = new();
     private bool isLoading = true;
     private string? errorMessage;
@@ -122,9 +120,7 @@ else
     private bool isLoadingDetails;
     private string? detailsError;
 
-    // =========================================================
-    // FILTERED LOCATIONS (branch name, city or county)
-    // =========================================================
+//Filter name, location, name.
     private List<Location> FilteredLocations
     {
         get
@@ -145,9 +141,7 @@ else
         }
     }
 
-    // =========================================================
-    // PAGE LOAD
-    // =========================================================
+  // The page load
     protected override async Task OnInitializedAsync()
     {
         await LoadLocationsAsync();
@@ -168,12 +162,10 @@ else
         isLoading = false;
     }
 
-    // =========================================================
-    // DETAILS
-    // Try GET /api/locations/{id} first (uses the second endpoint).
-    // If the API can't return it (e.g. 404), fall back to the
-    // location already loaded from the list.
-    // =========================================================
+    //Details
+    //Try Get api, location, Id first uses the second endpoint 
+    // If the API can't return it (e.g 404),fall back to the location already loading from the list
+    
     private async Task ShowDetailsAsync(int id)
     {
         isLoadingDetails = true;
@@ -198,9 +190,8 @@ else
 
     private void CloseDetails() => selectedLocation = null;
 
-    // =========================================================
-    // CLEAR HELPERS
-    // =========================================================
+// clear helper
+
     private void ClearSearch() => searchText = "";
     private void ClearDetailsError() => detailsError = null;
 }
