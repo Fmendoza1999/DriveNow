@@ -1,8 +1,8 @@
-# DriveNow – Car Rental Management System
+# DriveNow â€“ Car Rental Management System
 
 A Blazor Web App (.NET 10) for managing a car rental business: the fleet of cars, customer bookings and branch locations. It talks to three external REST APIs, protects pages with a custom login, and is built from reusable components.
 
-> Final project – Full Stack Development 1, Dorset College Dublin
+> Final project â€“ Full Stack Development 1, Dorset College Dublin
 
 ---
 
@@ -23,7 +23,7 @@ A Blazor Web App (.NET 10) for managing a car rental business: the fleet of cars
 ### Cars (full CRUD)
 - List, add, edit and delete cars
 - Search by registration, make or model, plus an "available cars only" filter
-- Validation with Data Annotations (registration 5–20 chars, year 1990–2035, daily rate €1–€1000, etc.)
+- Validation with Data Annotations (registration 5â€“20 chars, year 1990â€“2035, daily rate â‚¬1â€“â‚¬1000, etc.)
 - Handles API business rules: duplicate registration (409) and deleting a car with active bookings (409)
 - Delete confirmation with the reusable `ConfirmDeleteModal`
 
@@ -60,9 +60,9 @@ A Blazor Web App (.NET 10) for managing a car rental business: the fleet of cars
 ### APIs used
 | API | Endpoints used |
 |---|---|
-| Cars – `https://egolance.com/api/cars` | GET, GET/{id}, POST, PUT/{id}, DELETE/{id} |
-| Bookings – `https://egolance.com/api/bookings` | GET, GET/{id}, POST, DELETE/{id} |
-| Locations – `https://egolance.com/api/locations` | GET, GET/{id} (read-only) |
+| Cars â€“ `https://egolance.com/api/cars` | GET, GET/{id}, POST, PUT/{id}, DELETE/{id} |
+| Bookings â€“ `https://egolance.com/api/bookings` | GET, GET/{id}, POST, DELETE/{id} |
+| Locations â€“ `https://egolance.com/api/locations` | GET, GET/{id} (read-only) |
 
 ---
 
@@ -70,14 +70,14 @@ A Blazor Web App (.NET 10) for managing a car rental business: the fleet of cars
 
 ```
 DriveNow/
-??? Components/
-?   ??? Layout/        MainLayout (protected), LoginLayout, NavMenu
-?   ??? Pages/         Home (Dashboard), Login, Cars, Bookings, Locations
-?   ??? Shared/        AppAlert, ConfirmDeleteModal, DashboardCard, RedirectToLogin
-??? Models/            Car, Booking, Location, LoginModel, UserSession, ApiResult<T>
-??? Services/          CarService, BookingService, LocationService,
-?                      AuthService, CustomAuthStateProvider
-??? Program.cs         Dependency injection and authentication setup
+|-- Components/
+|   |-- Layout/        MainLayout (protected), LoginLayout, NavMenu
+|   |-- Pages/         Home (Dashboard), Login, Cars, Bookings, Locations
+|   `-- Shared/        AppAlert, ConfirmDeleteModal, DashboardCard, RedirectToLogin
+|-- Models/            Car, Booking, Location, LoginModel, UserSession, ApiResult<T>
+|-- Services/          CarService, BookingService, LocationService,
+|                      AuthService, CustomAuthStateProvider
+`-- Program.cs         Dependency injection and authentication setup
 ```
 
 ---
@@ -90,7 +90,7 @@ DriveNow/
 
 ### Run
 ```bash
-git clone [YOUR-REPO-URL]
+git clone https://github.com/Fmendoza1999/DriveNow.git
 cd DriveNow
 dotnet run --project DriveNow
 ```
@@ -117,7 +117,7 @@ Then open the `https://localhost:xxxx` address shown in the terminal.
 ### Cars
 ![Cars](docs/screenshots/cars.png)
 
-### Add car – validation
+### Add car â€“ validation
 ![Car form validation](docs/screenshots/car-form.png)
 
 ### Delete confirmation
@@ -147,5 +147,5 @@ Then open the `https://localhost:xxxx` address shown in the terminal.
 
 ## Author
 
-Felix Fernando Mendoza Ramirez, Id: 75225
+**Felix Fernando Mendoza Ramirez** â€“ Student ID: 75225  
 BSc Computer Science, Dorset College Dublin
