@@ -31,10 +31,8 @@ else if (locations.Count == 0)
 else
 {
     @* SEARCH *@
-    <div class="input-group mb-4">
-        <span class="input-group-text"><i class="bi bi-search"></i></span>
-        <input type="text" class="form-control" placeholder="Search by branch, city or county..."
-               @bind="searchText" @bind:event="oninput" />
+    <div class="mb-4">
+        <SearchBox @bind-Value="searchText" Placeholder="Search by branch, city or county..." />
     </div>
 
     @* DETAILS PANEL (shown above the cards so the user sees it straight away) *@

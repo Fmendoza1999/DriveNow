@@ -161,11 +161,7 @@ else
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-md-8">
                     <label class="form-label fw-semibold">Search bookings</label>
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="text" class="form-control" placeholder="Customer, car or registration..."
-                               @bind="searchText" @bind:event="oninput" />
-                    </div>
+                    <SearchBox @bind-Value="searchText" Placeholder="Customer, car or registration..." />
                 </div>
                 <div class="col-12 col-md-4">
                     @if (!string.IsNullOrWhiteSpace(searchText))

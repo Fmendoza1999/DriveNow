@@ -1,0 +1,34 @@
+﻿@* Reusable search input with an icon and a clear (X) button.
+   Use it with two-way binding:  <SearchBox @bind-Value="searchText" Placeholder="..." /> *@
+
+<div class="input-group">
+    <span class="input-group-text"><i class="bi bi-search"></i></span>
+
+    <input type="text"
+           class="form-control"
+           placeholder="@Placeholder"
+           aria-label="@Placeholder"
+           value="@Value"
+           @oninput="OnInputAsync" />
+
+    @if (!string.IsNullOrEmpty(Value))
+    {
+        <button type="button" class="btn btn-outline-secondary" title="Clear search" @onclick="ClearAsync">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    }
+</div>
+
+@code {
+    // Value + ValueChanged together make @bind-Value work on this component.
+    [Parameter] public string Value { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter] public string Placeholder { get; set; } = "Search...";
+
+    // Every key press sends the new text back up to the parent page.
+    private Task OnInputAsync(ChangeEventArgs e) =>
+        ValueChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+
+    private Task ClearAsync() => ValueChanged.InvokeAsync(string.Empty);
+}

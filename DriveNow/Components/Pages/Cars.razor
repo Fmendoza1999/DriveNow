@@ -156,11 +156,7 @@ else
             <div class="row g-3 align-items-center">
                 <div class="col-12 col-md-7">
                     <label class="form-label">Search cars</label>
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="text" class="form-control" placeholder="Registration, make or model..."
-                               @bind="searchText" @bind:event="oninput" />
-                    </div>
+                    <SearchBox @bind-Value="searchText" Placeholder="Registration, make or model..." />
                 </div>
                 <div class="col-12 col-md-5">
                     <label class="form-label d-block">Filter</label>
@@ -257,9 +253,7 @@ else
 }
 
 @code {
-    // =========================================================
-    // STATE
-    // =========================================================
+    //state
     private List<Car> cars = new();
 
     private bool isLoading = true;
